@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { API_BASE_URL } from '../config';
+import { fetchSketches } from '../lib/firestoreApi';
 import SEO from '../components/SEO';
 import CoffeeStain from '../components/CoffeeStain';
 
@@ -26,11 +26,11 @@ type Sketch = {
   id: string;
   title: string;
   category: string;
-  description: string;
-  medium: string;
-  year: string;
+  description?: string;
+  medium?: string;
+  year?: string;
   imageUrl: string;
-  purchaseUrl: string;
+  purchaseUrl?: string;
 }
 
 export default function Gallery() {
@@ -40,8 +40,7 @@ export default function Gallery() {
   const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/sketches?limit=12`)
-      .then(res => res.json())
+    fetchSketches({ limitCount: 12 })
       .then(res => {
         setSketches(res.data || []);
         setHasMore(res.hasMore || false);
@@ -52,8 +51,7 @@ export default function Gallery() {
   const loadMore = () => {
     if (!sketches.length) return;
     const lastSketch = sketches[sketches.length - 1];
-    fetch(`${API_BASE_URL}/api/sketches?limit=12&cursor=${lastSketch.id}`)
-      .then(res => res.json())
+    fetchSketches({ limitCount: 12, cursorId: lastSketch.id })
       .then(res => {
         setSketches(prev => [...prev, ...(res.data || [])]);
         setHasMore(res.hasMore || false);

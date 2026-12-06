@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { API_BASE_URL } from '../config';
+import { fetchBlogs } from '../lib/firestoreApi';
 import SEO from '../components/SEO';
 import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
@@ -13,7 +13,7 @@ type BlogPost = {
   content: string;
   tag: string;
   dateStr: string;
-  published: boolean;
+  published?: boolean;
   createdAt: string;
 }
 
@@ -24,11 +24,7 @@ export default function Blog() {
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   useEffect(() => {
-    let url = `${API_BASE_URL}/api/blogs?limit=5`;
-    if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
-    
-    fetch(url)
-      .then(res => res.json())
+    fetchBlogs({ limitCount: 5, category: selectedCategory })
       .then(res => {
         setPosts(res.data || []);
         setHasMore(res.hasMore || false);
@@ -39,11 +35,7 @@ export default function Blog() {
   const loadMore = () => {
     if (!posts.length) return;
     const lastPost = posts[posts.length - 1];
-    let url = `${API_BASE_URL}/api/blogs?limit=5&cursor=${lastPost.id}`;
-    if (selectedCategory) url += `&category=${encodeURIComponent(selectedCategory)}`;
-
-    fetch(url)
-      .then(res => res.json())
+    fetchBlogs({ limitCount: 5, cursorId: lastPost.id, category: selectedCategory })
       .then(res => {
         setPosts(prev => [...prev, ...(res.data || [])]);
         setHasMore(res.hasMore || false);

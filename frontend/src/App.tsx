@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import { SettingsProvider } from './context/SettingsContext';
 
 const Home = lazy(() => import('./pages/Home'));
+const Resume = lazy(() => import('./pages/Resume'));
 const Gallery = lazy(() => import('./pages/Gallery'));
 const Blog = lazy(() => import('./pages/Blog'));
 const Books = lazy(() => import('./pages/Books'));
@@ -22,6 +23,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
+            <Route path="resume" element={<Resume />} />
             <Route path="gallery" element={<Gallery />} />
             <Route path="blog" element={<Blog />} />
             <Route path="books" element={<Books />} />

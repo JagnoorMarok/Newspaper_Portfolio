@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { API_BASE_URL } from '../config';
+import { createMessage } from '../lib/firestoreApi';
 import SEO from '../components/SEO';
 import { useSettings } from '../context/SettingsContext';
 
@@ -14,23 +14,15 @@ export default function Contact() {
     setStatus('submitting');
     
     try {
-      const res = await fetch(`${API_BASE_URL}/api/messages`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          name: formData.name, 
-          email: formData.email, 
-          type: formData.type || 'General Inquiry', 
-          content: formData.message 
-        })
+      await createMessage({
+        name: formData.name,
+        email: formData.email,
+        type: formData.type || 'General Inquiry',
+        content: formData.message,
       });
-      if (res.ok) {
-        setStatus('success');
-        setFormData({ name: '', email: '', type: '', message: '' });
-        setTimeout(() => setStatus('idle'), 5000);
-      } else {
-        setStatus('error');
-      }
+      setStatus('success');
+      setFormData({ name: '', email: '', type: '', message: '' });
+      setTimeout(() => setStatus('idle'), 5000);
     } catch {
       setStatus('error');
     }

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '../components/SEO';
 import CoffeeStain from '../components/CoffeeStain';
-import { API_BASE_URL } from '../config';
+import { fetchProjects } from '../lib/firestoreApi';
 
 type Project = {
   id: string;
@@ -28,8 +28,7 @@ export default function PressRoom() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/projects`)
-      .then(res => res.json())
+    fetchProjects()
       .then(res => {
         setProjects(res.data || []);
         setLoading(false);

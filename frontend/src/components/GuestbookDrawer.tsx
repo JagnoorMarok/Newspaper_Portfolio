@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { API_BASE_URL } from '../config';
+import { fetchGuestbook, createGuestbookEntry } from '../lib/firestoreApi';
 import CoffeeStain from './CoffeeStain';
 
 interface GuestbookEntry {
@@ -29,11 +29,8 @@ export default function GuestbookDrawer({ isOpen, onClose }: GuestbookDrawerProp
 
   const fetchEntries = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/guestbook`);
-      if (response.ok) {
-        const data = await response.json();
-        setEntries(data);
-      }
+      const data = await fetchGuestbook();
+      setEntries(data);
     } catch (error) {
       console.error('Failed to fetch guestbook entries:', error);
     }
@@ -45,17 +42,10 @@ export default function GuestbookDrawer({ isOpen, onClose }: GuestbookDrawerProp
 
     setIsSubmitting(true);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/guestbook`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, message }),
-      });
-
-      if (response.ok) {
-        setName('');
-        setMessage('');
-        fetchEntries();
-      }
+      await createGuestbookEntry({ name, message });
+      setName('');
+      setMessage('');
+      await fetchEntries();
     } catch (error) {
       console.error('Failed to submit entry:', error);
     } finally {

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { API_BASE_URL } from '../config';
+import { fetchSettings } from '../lib/firestoreApi';
 
 export interface Settings {
   id?: string;
@@ -35,9 +35,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const refreshSettings = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/settings`);
-      if (res.ok) {
-        const data = await res.json();
+      const data = await fetchSettings();
+      if (data) {
         setSettings(prev => ({
           ...prev,
           ...data,

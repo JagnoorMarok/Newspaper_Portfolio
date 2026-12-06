@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '../components/SEO';
 import CoffeeStain from '../components/CoffeeStain';
-import { API_BASE_URL } from '../config';
+import { fetchBooks } from '../lib/firestoreApi';
 
 // Mock Book SVG for placeholder covers
 const MockBookCover = ({ title }: { title: string }) => (
@@ -37,8 +37,7 @@ export default function Books() {
   const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_BASE_URL}/api/books?limit=5`)
-      .then(res => res.json())
+    fetchBooks({ limitCount: 5 })
       .then(res => {
         setBooks(res.data || []);
         setHasMore(res.hasMore || false);
@@ -53,8 +52,7 @@ export default function Books() {
   const loadMore = () => {
     if (!books.length) return;
     const lastBook = books[books.length - 1];
-    fetch(`${API_BASE_URL}/api/books?limit=5&cursor=${lastBook.id}`)
-      .then(res => res.json())
+    fetchBooks({ limitCount: 5, cursorId: lastBook.id })
       .then(res => {
         setBooks(prev => [...prev, ...(res.data || [])]);
         setHasMore(res.hasMore || false);

@@ -74,6 +74,7 @@ export default function Navbar() {
       </div>
       <div className="flex justify-start md:justify-center overflow-x-auto border-t border-[var(--ghost)] no-scrollbar w-full">
         <NavButton to="/">Front Page</NavButton>
+        <NavButton to="/resume">Resume</NavButton>
         <NavButton to="/gallery">Gallery</NavButton>
         <NavButton to="/blog">Bulletin</NavButton>
         <NavButton to="/press">Press Room</NavButton>

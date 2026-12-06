@@ -1,0 +1,308 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: sketches
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required, 1..200 chars)
+    //   - category: string (required, 'portrait' | 'landscape' | 'figure')
+    //   - description: string (optional, 0..2000 chars)
+    //   - medium: string (optional, 0..200 chars)
+    //   - year: string (optional, 0..20 chars)
+    //   - imageUrl: string (required, 1..2000 chars, 'mock' or http(s) URL)
+    //   - purchaseUrl: string (optional, 0..2000 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: books
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required, 1..300 chars)
+    //   - author: string (required, 1..200 chars)
+    //   - yearRead: string (required, 1..30 chars)
+    //   - rating: string (required, 1..30 chars)
+    //   - review: string (required, 1..20000 chars)
+    //   - category: string (required, 'tech' | 'philosophy' | 'fiction' | 'non-fiction')
+    //   - imageUrl: string (required, 1..2000 chars, 'mock' or http(s) URL)
+    //   - purchaseUrl: string (optional, 0..2000 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: blogs
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required, 1..300 chars)
+    //   - tag: string (required, 1..60 chars)
+    //   - excerpt: string (required, 1..1000 chars)
+    //   - content: string (required, 1..100000 chars)
+    //   - dateStr: string (required, 1..100 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: projects
+    // Document ID: auto-generated
+    // Fields:
+    //   - title: string (required, 1..300 chars)
+    //   - subtitle: string (required, 1..500 chars)
+    //   - techStack: string (required, 1..500 chars)
+    //   - content: string (required, 1..100000 chars)
+    //   - imageUrl: string (required, 1..2000 chars, 'mock' or http(s) URL)
+    //   - liveUrl: string (optional, 0..2000 chars)
+    //   - githubUrl: string (optional, 0..2000 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: settings
+    // Document ID: 'global'
+    // Fields:
+    //   - id: string (optional, 'global')
+    //   - instagram: string (optional, 0..500 chars)
+    //   - auction: string (optional, 0..500 chars)
+    //   - linkedin: string (optional, 0..500 chars)
+    //   - github: string (optional, 0..500 chars)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: messages (PII - admin-only read/delete)
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1..150 chars)
+    //   - email: string (required, valid email, <= 200 chars)
+    //   - type: string (required, 1..100 chars)
+    //   - content: string (required, 1..5000 chars)
+    //   - read: bool (required, must be false on create)
+    //   - createdAt: timestamp (required, must equal request.time on create)
+    //
+    // Collection: guestbook
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required, 1..100 chars)
+    //   - message: string (required, 1..1500 chars)
+    //   - createdAt: timestamp (required, must equal request.time on create)
+    //
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email == 'jagnoormarok@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        (url.matches('^https://.*') || url.matches('^http://.*'));
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 200 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidSketch() {
+      return hasOnlyAllowedFields([
+          'title', 'category', 'description', 'medium', 'year',
+          'imageUrl', 'purchaseUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['title', 'category', 'imageUrl', 'createdAt', 'updatedAt']) &&
+        validStringLength('title', 1, 200) &&
+        request.resource.data.category in ['portrait', 'landscape', 'figure'] &&
+        isValidOptionalString('description', 2000) &&
+        isValidOptionalString('medium', 200) &&
+        isValidOptionalString('year', 20) &&
+        validStringLength('imageUrl', 1, 2000) &&
+        (request.resource.data.imageUrl == 'mock' || isValidUrl(request.resource.data.imageUrl)) &&
+        isValidOptionalString('purchaseUrl', 2000) &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidBook() {
+      return hasOnlyAllowedFields([
+          'title', 'author', 'yearRead', 'rating', 'review',
+          'category', 'imageUrl', 'purchaseUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'title', 'author', 'yearRead', 'rating', 'review',
+          'category', 'imageUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        validStringLength('title', 1, 300) &&
+        validStringLength('author', 1, 200) &&
+        validStringLength('yearRead', 1, 30) &&
+        validStringLength('rating', 1, 30) &&
+        validStringLength('review', 1, 20000) &&
+        request.resource.data.category in ['tech', 'philosophy', 'fiction', 'non-fiction'] &&
+        validStringLength('imageUrl', 1, 2000) &&
+        (request.resource.data.imageUrl == 'mock' || isValidUrl(request.resource.data.imageUrl)) &&
+        isValidOptionalString('purchaseUrl', 2000) &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidBlog() {
+      return hasOnlyAllowedFields([
+          'title', 'tag', 'excerpt', 'content', 'dateStr', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'title', 'tag', 'excerpt', 'content', 'dateStr', 'createdAt', 'updatedAt'
+        ]) &&
+        validStringLength('title', 1, 300) &&
+        validStringLength('tag', 1, 60) &&
+        validStringLength('excerpt', 1, 1000) &&
+        validStringLength('content', 1, 100000) &&
+        validStringLength('dateStr', 1, 100) &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidProject() {
+      return hasOnlyAllowedFields([
+          'title', 'subtitle', 'techStack', 'content',
+          'imageUrl', 'liveUrl', 'githubUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'title', 'subtitle', 'techStack', 'content',
+          'imageUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        validStringLength('title', 1, 300) &&
+        validStringLength('subtitle', 1, 500) &&
+        validStringLength('techStack', 1, 500) &&
+        validStringLength('content', 1, 100000) &&
+        validStringLength('imageUrl', 1, 2000) &&
+        (request.resource.data.imageUrl == 'mock' || isValidUrl(request.resource.data.imageUrl)) &&
+        isValidOptionalString('liveUrl', 2000) &&
+        isValidOptionalString('githubUrl', 2000) &&
+        request.resource.data.createdAt is timestamp &&
+        request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidSettings() {
+      return hasOnlyAllowedFields(['id', 'instagram', 'auction', 'linkedin', 'github', 'updatedAt']) &&
+        isValidOptionalString('id', 20) &&
+        isValidOptionalString('instagram', 500) &&
+        isValidOptionalString('auction', 500) &&
+        isValidOptionalString('linkedin', 500) &&
+        isValidOptionalString('github', 500) &&
+        (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+    }
+
+    function isValidMessageCreate() {
+      return hasOnlyAllowedFields(['name', 'email', 'type', 'content', 'read', 'createdAt']) &&
+        hasRequiredFields(['name', 'email', 'type', 'content', 'read', 'createdAt']) &&
+        validStringLength('name', 1, 150) &&
+        isValidEmail(request.resource.data.email) &&
+        validStringLength('type', 1, 100) &&
+        validStringLength('content', 1, 5000) &&
+        request.resource.data.read == false &&
+        request.resource.data.createdAt == request.time;
+    }
+
+    function isValidGuestbookCreate() {
+      return hasOnlyAllowedFields(['name', 'message', 'createdAt']) &&
+        hasRequiredFields(['name', 'message', 'createdAt']) &&
+        validStringLength('name', 1, 100) &&
+        validStringLength('message', 1, 1500) &&
+        request.resource.data.createdAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public portfolio content (public read, admin-only write)
+    match /sketches/{sketchId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidSketch();
+      allow update: if isAdmin() && isValidSketch() && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /books/{bookId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidBook();
+      allow update: if isAdmin() && isValidBook() && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /blogs/{blogId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidBlog();
+      allow update: if isAdmin() && isValidBlog() && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /projects/{projectId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidProject();
+      allow update: if isAdmin() && isValidProject() && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && settingId == 'global' && isValidSettings();
+      allow delete: if false;
+    }
+
+    // Contact messages contain PII (email) -> never publicly readable
+    match /messages/{messageId} {
+      allow read: if isAdmin();
+      allow create: if isValidMessageCreate();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Public Ledger (Guestbook) -> public read & create, admin delete
+    match /guestbook/{entryId} {
+      allow read: if true;
+      allow create: if isValidGuestbookCreate();
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
