@@ -16,8 +16,7 @@ import {
   Timestamp,
   type QueryConstraint,
 } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage } from './firebase';
+import { db } from './firebase';
 
 function toIsoString(value: unknown): string {
   if (!value) return new Date().toISOString();
@@ -87,15 +86,39 @@ async function compressImageToJpeg(file: File, maxDimension = 1200, quality = 0.
 }
 
 export async function uploadPortfolioImage(file: File, folder: 'sketches' | 'books'): Promise<string> {
+  const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME?.trim();
+  const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET?.trim();
+
+  if (!cloudName || !uploadPreset) {
+    throw new Error(
+      'Cloudinary is not configured yet. Add VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET to frontend/.env (or enter an /assets/... path or URL instead).'
+    );
+  }
+
   const isImage = file.type.startsWith('image/');
   const processedBlob = isImage ? await compressImageToJpeg(file) : file;
-  const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/\s+/g, '_');
-  const fileName = `${Date.now()}-${baseName}${isImage ? '.jpeg' : ''}`;
-  const storageRef = ref(storage, `${folder}/${fileName}`);
-  await uploadBytes(storageRef, processedBlob, {
-    contentType: isImage ? 'image/jpeg' : file.type || 'application/octet-stream',
+  const baseName = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  const uploadFile = new File([processedBlob], `${Date.now()}-${baseName}${isImage ? '.jpeg' : ''}`, {
+    type: isImage ? 'image/jpeg' : file.type || 'application/octet-stream',
   });
-  return getDownloadURL(storageRef);
+
+  const body = new FormData();
+  body.append('file', uploadFile);
+  body.append('upload_preset', uploadPreset);
+  body.append('folder', `marok-gazette/${folder}`);
+
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+    method: 'POST',
+    body,
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.secure_url) {
+    const errMessage = result?.error?.message || `Cloudinary upload failed (${response.status})`;
+    throw new Error(errMessage);
+  }
+
+  return result.secure_url as string;
 }
 
 async function paginatedCollection<T extends object>(
