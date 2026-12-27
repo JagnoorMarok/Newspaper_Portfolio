@@ -6,17 +6,17 @@ import CoffeeStain from '../components/CoffeeStain';
 
 // Example Mock SVG
 const MockSketch = () => (
-  <svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto block">
+  <svg viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto block bg-[var(--paper2)]">
     <defs>
       <filter id="sk"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
     </defs>
-    <g filter="url(#sk)" fill="none" stroke="#1a1008" strokeWidth="1.2" strokeLinecap="round">
+    <g filter="url(#sk)" fill="none" stroke="var(--ink)" strokeWidth="1.2" strokeLinecap="round">
       <ellipse cx="100" cy="95" rx="52" ry="68"/>
-      <ellipse cx="100" cy="95" rx="52" ry="68" strokeWidth="0.4" stroke="#6b5f4a"/>
+      <ellipse cx="100" cy="95" rx="52" ry="68" strokeWidth="0.4" stroke="var(--muted)"/>
       <line x1="100" y1="163" x2="100" y2="195" strokeWidth="1.5"/>
       <ellipse cx="100" cy="220" rx="55" ry="42" strokeWidth="1.5"/>
-      <circle cx="80" cy="82" r="4" fill="#1a1008" stroke="none"/>
-      <circle cx="120" cy="82" r="4" fill="#1a1008" stroke="none"/>
+      <circle cx="80" cy="82" r="4" fill="var(--ink)" stroke="none"/>
+      <circle cx="120" cy="82" r="4" fill="var(--ink)" stroke="none"/>
       <path d="M87,108 Q100,118 113,108" strokeWidth="1"/>
     </g>
   </svg>
@@ -38,6 +38,11 @@ export default function Gallery() {
   const [filter, setFilter] = useState('all');
   const [selectedSketch, setSelectedSketch] = useState<Sketch | null>(null);
   const [hasMore, setHasMore] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const markImageFailed = (id: string) => {
+    setFailedImages(prev => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   useEffect(() => {
     fetchSketches({ limitCount: 12 })
@@ -108,7 +113,17 @@ export default function Gallery() {
             onClick={() => setSelectedSketch(sketch)}
           >
             <div className="w-full overflow-hidden bg-transparent flex items-center justify-center">
-              {sketch.imageUrl === 'mock' ? <MockSketch /> : <img src={sketch.imageUrl} alt={sketch.title} loading="lazy" className="w-full block grayscale-[20%] contrast-[1.05] transition-all duration-300 group-hover:scale-105 group-hover:grayscale-0 group-hover:contrast-110 object-cover" />}
+              {!sketch.imageUrl || sketch.imageUrl === 'mock' || failedImages[sketch.id] ? (
+                <MockSketch />
+              ) : (
+                <img
+                  src={sketch.imageUrl}
+                  alt={sketch.title}
+                  loading="lazy"
+                  onError={() => markImageFailed(sketch.id)}
+                  className="w-full block grayscale-[20%] contrast-[1.05] transition-all duration-300 group-hover:scale-105 group-hover:grayscale-0 group-hover:contrast-110 object-cover"
+                />
+              )}
             </div>
             <div className="p-3 border-t border-[var(--ghost)]">
               <h4 className="font-serif font-bold text-sm mb-1">{sketch.title}</h4>
@@ -157,7 +172,16 @@ export default function Gallery() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-[2fr_1fr]">
                 <div className="p-6 md:border-r border-[var(--rule)] flex items-center justify-center bg-transparent">
-                  {selectedSketch.imageUrl === 'mock' ? <MockSketch /> : <img src={selectedSketch.imageUrl} className="w-full max-h-[500px] object-contain grayscale-[10%] contrast-[1.05]" />}
+                  {!selectedSketch.imageUrl || selectedSketch.imageUrl === 'mock' || failedImages[selectedSketch.id] ? (
+                    <MockSketch />
+                  ) : (
+                    <img
+                      src={selectedSketch.imageUrl}
+                      alt={selectedSketch.title}
+                      onError={() => markImageFailed(selectedSketch.id)}
+                      className="w-full max-h-[500px] object-contain grayscale-[10%] contrast-[1.05]"
+                    />
+                  )}
                 </div>
                 <div className="p-6">
                   <h3 className="font-serif italic text-lg mb-3 border-b border-[var(--ghost)] pb-2">{selectedSketch.title}</h3>
@@ -172,9 +196,19 @@ export default function Gallery() {
                   <div className="text-sm text-[var(--ink)] mb-3">{selectedSketch.year || '—'}</div>
                   
                   <div className="flex flex-col gap-2 mt-4">
-                    <a className="btn-action primary" href="#">↓ Download Image</a>
+                    {selectedSketch.imageUrl && selectedSketch.imageUrl !== 'mock' && !failedImages[selectedSketch.id] && (
+                      <a
+                        className="btn-action primary"
+                        href={selectedSketch.imageUrl}
+                        download={`${selectedSketch.title.replace(/\s+/g, '_')}.jpeg`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        ↓ Download Image
+                      </a>
+                    )}
                     {selectedSketch.purchaseUrl && (
-                      <a className="btn-action accent" href={selectedSketch.purchaseUrl} target="_blank">Enquire / Purchase ↗</a>
+                      <a className="btn-action accent" href={selectedSketch.purchaseUrl} target="_blank" rel="noreferrer">Enquire / Purchase ↗</a>
                     )}
                   </div>
                 </div>

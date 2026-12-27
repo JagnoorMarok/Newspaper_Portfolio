@@ -124,6 +124,13 @@ service cloud.firestore {
         (url.matches('^https://.*') || url.matches('^http://.*'));
     }
 
+    function isValidImageUrl(url) {
+      return url is string &&
+        (url == 'mock' ||
+         isValidUrl(url) ||
+         (url.matches('^/assets/.*') && !url.matches('.*\\.\\..*')));
+    }
+
     function isValidEmail(email) {
       return email is string &&
         email.size() <= 200 &&
@@ -150,7 +157,7 @@ service cloud.firestore {
         isValidOptionalString('medium', 200) &&
         isValidOptionalString('year', 20) &&
         validStringLength('imageUrl', 1, 2000) &&
-        (request.resource.data.imageUrl == 'mock' || isValidUrl(request.resource.data.imageUrl)) &&
+        isValidImageUrl(request.resource.data.imageUrl) &&
         isValidOptionalString('purchaseUrl', 2000) &&
         request.resource.data.createdAt is timestamp &&
         request.resource.data.updatedAt is timestamp;
@@ -172,7 +179,7 @@ service cloud.firestore {
         validStringLength('review', 1, 20000) &&
         request.resource.data.category in ['tech', 'philosophy', 'fiction', 'non-fiction'] &&
         validStringLength('imageUrl', 1, 2000) &&
-        (request.resource.data.imageUrl == 'mock' || isValidUrl(request.resource.data.imageUrl)) &&
+        isValidImageUrl(request.resource.data.imageUrl) &&
         isValidOptionalString('purchaseUrl', 2000) &&
         request.resource.data.createdAt is timestamp &&
         request.resource.data.updatedAt is timestamp;
@@ -208,7 +215,7 @@ service cloud.firestore {
         validStringLength('techStack', 1, 500) &&
         validStringLength('content', 1, 100000) &&
         validStringLength('imageUrl', 1, 2000) &&
-        (request.resource.data.imageUrl == 'mock' || isValidUrl(request.resource.data.imageUrl)) &&
+        isValidImageUrl(request.resource.data.imageUrl) &&
         isValidOptionalString('liveUrl', 2000) &&
         isValidOptionalString('githubUrl', 2000) &&
         request.resource.data.createdAt is timestamp &&

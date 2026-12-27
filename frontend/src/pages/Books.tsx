@@ -35,6 +35,11 @@ export default function Books() {
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+
+  const markImageFailed = (id: string) => {
+    setFailedImages(prev => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   useEffect(() => {
     fetchBooks({ limitCount: 5 })
@@ -121,10 +126,16 @@ export default function Books() {
                 onClick={() => setSelectedBook(book)}
               >
                 <div className="w-full overflow-hidden bg-[var(--paper2)] flex items-center justify-center aspect-[2/3] border-b border-[var(--ghost)]">
-                  {book.imageUrl === 'mock' ? (
+                  {!book.imageUrl || book.imageUrl === 'mock' || failedImages[book.id] ? (
                     <MockBookCover title={book.title} />
                   ) : (
-                    <img src={book.imageUrl} alt={book.title} loading="lazy" className="w-full h-full object-cover grayscale contrast-[1.1] transition-all duration-300 group-hover:grayscale-0" />
+                    <img
+                      src={book.imageUrl}
+                      alt={book.title}
+                      loading="lazy"
+                      onError={() => markImageFailed(book.id)}
+                      className="w-full h-full object-cover grayscale contrast-[1.1] transition-all duration-300 group-hover:grayscale-0"
+                    />
                   )}
                 </div>
                 <div className="p-4 flex flex-col flex-grow">
@@ -184,10 +195,15 @@ export default function Books() {
                 <div className="grid grid-cols-1 md:grid-cols-[1fr_2fr]">
                   <div className="p-6 md:border-r border-[var(--rule)] flex flex-col items-center justify-start bg-[var(--paper2)]">
                     <div className="w-full max-w-[200px] aspect-[2/3] shadow-lg mb-6 border border-[var(--ghost)]">
-                      {selectedBook.imageUrl === 'mock' ? (
+                      {!selectedBook.imageUrl || selectedBook.imageUrl === 'mock' || failedImages[selectedBook.id] ? (
                         <MockBookCover title={selectedBook.title} />
                       ) : (
-                        <img src={selectedBook.imageUrl} className="w-full h-full object-cover contrast-[1.1]" />
+                        <img
+                          src={selectedBook.imageUrl}
+                          alt={selectedBook.title}
+                          onError={() => markImageFailed(selectedBook.id)}
+                          className="w-full h-full object-cover contrast-[1.1]"
+                        />
                       )}
                     </div>
                     <div className="w-full border-t border-[var(--ghost)] pt-4">

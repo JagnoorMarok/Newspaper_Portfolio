@@ -300,7 +300,6 @@ function ManageSketches() {
     imageUrl: '',
     purchaseUrl: '',
   });
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [errMsg, setErrMsg] = useState('');
 
@@ -317,10 +316,10 @@ function ManageSketches() {
 
     try {
       if (editingId) {
-        const saved = await updateSketch(editingId, formData, imageFile);
+        const saved = await updateSketch(editingId, formData);
         setSketches(sketches.map((s) => (s.id === editingId ? saved : s)));
       } else {
-        const saved = await createSketch(formData, imageFile);
+        const saved = await createSketch(formData);
         setSketches([saved, ...sketches]);
       }
       setIsAdding(false);
@@ -334,7 +333,6 @@ function ManageSketches() {
         imageUrl: '',
         purchaseUrl: '',
       });
-      setImageFile(null);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save sketch.';
       setErrMsg(msg);
@@ -445,23 +443,14 @@ function ManageSketches() {
               onChange={(e) => setFormData({ ...formData, year: e.target.value })}
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] tracking-[0.15em] uppercase">Upload Image (Firebase Storage)</label>
-            <input
-              type="file"
-              accept="image/*"
-              className="bg-[var(--paper)] border-b border-[var(--ghost)] p-2 font-mono text-sm focus:border-[var(--accent)] outline-none"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) setImageFile(e.target.files[0]);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] tracking-[0.15em] uppercase">Or Image URL</label>
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <label className="text-[10px] tracking-[0.15em] uppercase">
+              Image Path or URL (place files in frontend/public/assets/sketches/)
+            </label>
             <input
               type="text"
               className="bg-[var(--paper)] border-b border-[var(--ghost)] p-2 font-mono text-sm focus:border-[var(--accent)] outline-none"
-              placeholder="https://... (defaults to mock)"
+              placeholder="/assets/sketches/example.jpeg (defaults to mock)"
               value={formData.imageUrl}
               onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
             />
@@ -493,7 +482,6 @@ function ManageSketches() {
               onClick={() => {
                 setIsAdding(false);
                 setEditingId(null);
-                setImageFile(null);
               }}
               className="btn-action"
             >
@@ -1025,7 +1013,6 @@ function ManageBooks() {
     imageUrl: '',
     purchaseUrl: '',
   });
-  const [imageFile, setImageFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [errMsg, setErrMsg] = useState('');
 
@@ -1053,10 +1040,10 @@ function ManageBooks() {
         purchaseUrl: formData.purchaseUrl,
       };
       if (editingId) {
-        const saved = await updateBook(editingId, payload, imageFile);
+        const saved = await updateBook(editingId, payload);
         setBooks(books.map((b) => (b.id === editingId ? saved : b)));
       } else {
-        const saved = await createBook(payload, imageFile);
+        const saved = await createBook(payload);
         setBooks([saved, ...books]);
       }
       setIsAdding(false);
@@ -1071,7 +1058,6 @@ function ManageBooks() {
         imageUrl: '',
         purchaseUrl: '',
       });
-      setImageFile(null);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to save book.';
       setErrMsg(msg);
@@ -1195,23 +1181,14 @@ function ManageBooks() {
               onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
             />
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] tracking-[0.15em] uppercase">Cover Image (Optional)</label>
-            <input
-              type="file"
-              accept="image/*"
-              className="bg-[var(--paper)] border-b border-[var(--ghost)] p-2 font-mono text-sm focus:border-[var(--accent)] outline-none"
-              onChange={(e) => {
-                if (e.target.files && e.target.files[0]) setImageFile(e.target.files[0]);
-              }}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="text-[10px] tracking-[0.15em] uppercase">Or Cover Image URL</label>
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <label className="text-[10px] tracking-[0.15em] uppercase">
+              Cover Image Path or URL (place files in frontend/public/assets/books/)
+            </label>
             <input
               type="text"
               className="bg-[var(--paper)] border-b border-[var(--ghost)] p-2 font-mono text-sm focus:border-[var(--accent)] outline-none"
-              placeholder="https://... (defaults to mock)"
+              placeholder="/assets/books/example.jpeg (defaults to mock)"
               value={formData.imageUrl}
               onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
             />
@@ -1244,7 +1221,6 @@ function ManageBooks() {
               onClick={() => {
                 setIsAdding(false);
                 setEditingId(null);
-                setImageFile(null);
               }}
               className="btn-action"
             >
